@@ -35,7 +35,7 @@
 - **Interactive help** — run `dialogue` or `dialogue help` to open a gallery with 16 demos, previews and runnable examples.
 - **TTY aware** — works with `name=$(dialogue --input ...)`: the UI goes to `/dev/tty` while stdout stays clean. The classic `dialog` idiom `2>&1 1>/dev/tty` is supported too.
 - **Rust library** — `msgbox()`, `yesno()`, `input()`, `menu()`, file/folder/date/time pickers and `run_command()`.
-- **Small static-friendly binary** — size-optimized release profile; about 645 KiB for the stripped aarch64 build.
+- **Small static-friendly binary** — size-optimized release profile; about 670 KiB for the stripped aarch64 build.
 
 ## Install
 

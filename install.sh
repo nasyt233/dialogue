@@ -145,7 +145,7 @@ main() {
     else
         mv "$tmp" "$target"
     fi
-    chmod +x "$target" 2>/dev/null || true
+    chmod 755 "$target" 2>/dev/null || true
 
     ok "$APP_NAME 已安装: $target (v$version)"
     trap - EXIT INT TERM

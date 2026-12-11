@@ -2328,7 +2328,10 @@ impl Dialog {
         if let Some(p) = detect_progress(&lines) {
             state.percent = Some(p);
         }
-        if state.finished && state.status.is_empty() {
+        if state.finished && state.bytes == 0 {
+            state.status =
+                "没有收到输出：很多命令把进度写到 stderr，试试在命令后加上 2>&1".to_string();
+        } else if state.finished && state.status.is_empty() {
             state.status = "输入已结束".to_string();
         }
         state.last_parse = Instant::now();

@@ -136,21 +136,21 @@ const ENTRIES: &[Entry] = &[
         title: "解压进度 zip",
         category: "进度",
         desc: "实时日志 + 进度条；没有百分比时显示不确定进度。",
-        command: "tar -xzvf 包.tar.gz | dialogue zip \"正在解压\"",
+        command: "tar -xzvf 包.tar.gz 2>&1 | dialogue zip \"正在解压\"",
     },
     Entry {
         id: DemoId::Download,
         title: "下载进度 dow",
         category: "进度",
         desc: "识别 curl / wget / aria2c 的百分比和速率信息。",
-        command: "curl -o 1.tar.gz URL | dialogue dow \"正在下载\"",
+        command: "curl -o 1.tar.gz URL 2>&1 | dialogue dow \"正在下载\"",
     },
     Entry {
         id: DemoId::Git,
         title: "Git 克隆进度",
         category: "进度",
         desc: "显示 remote、Receiving objects、Resolving deltas。",
-        command: "git clone 仓库地址 | dialogue git \"正在克隆仓库\"",
+        command: "git clone 仓库地址 2>&1 | dialogue git \"正在克隆仓库\"",
     },
 ];
 

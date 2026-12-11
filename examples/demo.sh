@@ -62,7 +62,8 @@ printf '\033[38;2;80;200;255m  ◈ Ubuntu 24.04\033[0m\n' \
     | "$DIALOGUE" msgbox 系统状态
 pause
 
-# 模拟解压进度（真实场景把花括号部分换成 tar -xzvf 包.tar.gz）
+# 模拟解压进度（真实场景把花括号部分换成：tar -xzvf 包.tar.gz 2>&1）
+# 注意：tar / curl / wget / git 的进度通常写到 stderr，真实使用时需要 2>&1。
 {
     printf '\033[36m正在解压 archive.tar.gz\033[0m\n'
     for f in src/main.rs src/app.rs src/canvas.rs README.md; do
@@ -73,7 +74,7 @@ pause
 } | "$DIALOGUE" zip "正在解压"
 pause
 
-# 模拟下载进度（真实场景：curl -o 1.tar.gz URL | dialogue dow "正在下载"）
+# 模拟下载进度（真实场景：curl -o 1.tar.gz URL 2>&1 | dialogue dow "正在下载"）
 {
     printf '  %% Total    %% Received %% Xferd  Average Speed   Time\n'
     for p in 0 9 18 27 36 45 54 63 72 81 90 100; do

@@ -551,9 +551,9 @@ pub fn help_text() -> String {
   dialogue fold 请选择一个\n文件夹
   dialogue date 请选择一个<color=#ffffff>日期</color>
   neofetch | dialogue msgbox 系统状态
-  tar -xzvf xxx.tar.gz | dialogue zip "正在解压"
-  curl -o "1.tar.gz" "https://example.com/1.tar.gz" | dialogue dow "正在下载"
-  git clone https://github.com/nasyt233/dialogue | dialogue git "正在克隆仓库"
+  tar -xzvf xxx.tar.gz 2>&1 | dialogue zip "正在解压"
+  curl -o "1.tar.gz" "URL" 2>&1 | dialogue dow "正在下载"
+  git clone https://github.com/nasyt233/dialogue 2>&1 | dialogue git "正在克隆仓库"
 
 输出与退出码:
   普通值输出到 stdout。msgbox 无输出。

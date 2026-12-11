@@ -32,7 +32,7 @@ $ dialogue help
 - **现代 TUI**：圆角面板、柔和渐变背景、暗色主题、真彩色、选中态 / 悬停态。
 - **鼠标友好**：点击按钮、点击/双击列表项、滚轮滚动内容；文件、菜单、日历、时间都支持。
 - **管道颜色还原**：解析 `neofetch`、`ls --color`、`git` 等输出的 ANSI 序列，在对话框中原样显示颜色、光标定位和宽字符。
-- **流式进度框**：`dialogue zip` / `dow` / `git` 在命令运行期间实时刷新日志与进度条，识别 curl、wget、aria2c、git 的百分比。
+- **流式进度框**：`dialogue zip` / `dow` / `git` 在命令运行期间实时刷新日志与进度条，识别 curl、wget、aria2c、git 的百分比（进度命令记得加 `2>&1`）。
 - **灵活尺寸**：`0 0` 自动调整，`--size "高 宽 [列表高]"` 固定；也接受 `dialog` / `whiptail` 的位置尺寸写法。
 - **颜色标记**：`<color=red>`、`<color=#ff8800>`、`<b>` 等，支持嵌套。
 - **交互式帮助**：`dialogue` / `dialogue help` 打开演示画廊，所有类型的预览 + 可运行示例。
@@ -163,12 +163,15 @@ ls --color=always -la | dialogue msgbox "目录"
 ## 流式进度框
 
 ```bash
-tar -xzvf xxx.tar.gz | dialogue zip "正在解压"
-unzip xxx.zip        | dialogue zip "正在解压"
-curl -o 1.tar.gz URL | dialogue dow "正在下载内容"
-wget URL             | dialogue dow "正在下载"
-git clone 仓库地址   | dialogue git "正在克隆仓库"
+tar -xzvf xxx.tar.gz 2>&1 | dialogue zip "正在解压"
+unzip xxx.zip 2>&1        | dialogue zip "正在解压"
+curl -o 1.tar.gz URL 2>&1 | dialogue dow "正在下载内容"
+wget URL 2>&1             | dialogue dow "正在下载"
+git clone 仓库地址 2>&1   | dialogue git "正在克隆仓库"
 ```
+
+> **重要：进度命令通常把进度写到 stderr，请加 `2>&1`。** `git clone`、`curl`、`wget`、`tar -v` 默认都不会把进度写到 stdout，只写 `| dialogue` 时进度框收不到内容（界面会给出提示）。
+> 静态内容（如 `neofetch`、`uname`、`ls`）走 stdout，不需要重定向。
 
 别名：
 

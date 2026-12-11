@@ -69,7 +69,7 @@ GitHub Releases 提供：
 - Alpine x86_64 / aarch64 的 `.apk`
 - `SHA256SUMS`
 
-> macOS 产物由独立工作流构建并附加到 Release，可能比 Linux/Windows 产物晚几分钟出现。
+> macOS 产物由独立工作流构建并附加到 Release，可能比 Linux/Windows 产物晚几分钟出现；macOS arm64 在队列繁忙时安装脚本会回退到 x86_64（Rosetta）版本。
 
 ```bash
 # Debian / Ubuntu

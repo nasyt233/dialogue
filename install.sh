@@ -132,6 +132,29 @@ main() {
     done
 
     if [ "$downloaded" -ne 1 ]; then
+        fallback_arch=""
+        case "${os}-${arch}" in
+            macos-arm64) fallback_arch=amd64 ;;
+            win-arm64)   fallback_arch=amd64 ;;
+        esac
+        if [ -n "$fallback_arch" ]; then
+            fallback_asset="${APP_NAME}-${version}-${os}-${fallback_arch}${ext}"
+            warn "当前架构产物暂不可用，尝试兼容的 ${fallback_arch} 版本（macOS 需要 Rosetta）"
+            for url in \
+                "${GITHUB_DL}/${tag_name}/${fallback_asset}" \
+                "${GITCODE_DL}/${tag_name}/${fallback_asset}"
+            do
+                info "下载: $url"
+                if curl --progress-bar -f -L --max-time 300 -o "$tmp" "$url"; then
+                    downloaded=1
+                    break
+                fi
+                warn "源失败，尝试下一个"
+            done
+        fi
+    fi
+
+    if [ "$downloaded" -ne 1 ]; then
         err "所有下载源均失败。"
         err "请手动下载: https://github.com/${GITHUB_REPO}/releases"
         exit 1

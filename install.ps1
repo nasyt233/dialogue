@@ -15,13 +15,21 @@ $Tag = $Release.tag_name
 $Version = $Tag.TrimStart("v")
 $Asset = "$App-$Version-win-$AssetArch.exe"
 $Url = "https://github.com/$Repo/releases/download/$Tag/$Asset"
+$FallbackUrl = "https://github.com/$Repo/releases/download/$Tag/$App-$Version-win-amd64.exe"
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\dialogue"
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $Target = Join-Path $InstallDir "dialogue.exe"
 
 Write-Host "[dialogue] 下载: $Url" -ForegroundColor Cyan
-Invoke-WebRequest -Uri $Url -OutFile $Target -Headers $Headers
+try {
+    Invoke-WebRequest -Uri $Url -OutFile $Target -Headers $Headers
+} catch {
+    if ($Arch -eq "arm64") {
+        Write-Host "[dialogue] arm64 产物暂不可用，尝试 x64 兼容版本（需要系统仿真）" -ForegroundColor Yellow
+        Invoke-WebRequest -Uri $FallbackUrl -OutFile $Target -Headers $Headers
+    } else { throw }
+}
 
 $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if ($UserPath -notlike "*$InstallDir*") {

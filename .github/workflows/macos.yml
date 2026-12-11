@@ -45,23 +45,8 @@ jobs:
           cp "$SRC" "dist/dialogue-${VERSION}-macos-${{ matrix.arch }}"
           tar -czf "dist/dialogue-${VERSION}-macos-${{ matrix.arch }}.tar.gz" -C stage .
           rm -rf stage
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-${{ matrix.arch }}
-          path: dist/*
-          if-no-files-found: error
-
-  upload:
-    name: Attach macOS artifacts to release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-      - name: Upload to release
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
@@ -73,4 +58,4 @@ jobs:
             sleep 10
           done
           gh release view "$GITHUB_REF_NAME"
-          gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber

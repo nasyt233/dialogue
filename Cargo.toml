@@ -1,0 +1,21 @@
+[package]
+name = "dialogue"
+version = "0.1.0"
+edition = "2021"
+description = "A modern, mouse-friendly TUI dialog for shell scripts"
+license = "MIT"
+repository = "https://github.com/nasyt233/dialogue"
+authors = ["NAS油条 (nasyt) <sfsyt233@outlook.com>"]
+readme = "README.md"
+rust-version = "1.74"
+keywords = ["tui", "dialog", "whiptail", "shell", "cli"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+crossterm = "=0.28.1"
+libc = "=0.2.191"
+unicode-width = "=0.2.3"
+
+[profile.release]
+strip = true
+lto = "thin"

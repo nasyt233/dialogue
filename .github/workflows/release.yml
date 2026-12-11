@@ -33,12 +33,12 @@ jobs:
             use_zig: true
 
           # macOS
-          - os: macos-14
+          - os: macos-latest
             target: aarch64-apple-darwin
             target_name: macos-arm64
             package_arch: ''
             use_zig: false
-          - os: macos-14
+          - os: macos-latest
             target: x86_64-apple-darwin
             target_name: macos-amd64
             package_arch: ''

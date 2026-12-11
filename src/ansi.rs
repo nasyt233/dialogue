@@ -460,8 +460,7 @@ impl Parser {
             return AnsiScreen::default();
         }
         let mut rows = Vec::with_capacity(height);
-        for y in min_y..(min_y + height) {
-            let src = &self.cells[y];
+        for src in self.cells.iter().skip(min_y).take(height) {
             let mut row = Vec::with_capacity(width);
             for x in min_x..(min_x + width) {
                 row.push(src.get(x).cloned().unwrap_or_else(AnsiCell::blank));

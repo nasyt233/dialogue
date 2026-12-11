@@ -42,7 +42,7 @@
 
 GitHub Releases include:
 
-- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64`, `macos-amd64` / `macos-arm64`
+- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64`
 - `dialogue_0.1.0-1_amd64.deb`, `dialogue_0.1.0-1_arm64.deb`
 - `.rpm` packages for x86_64 / aarch64
 - `.apk` packages for Alpine x86_64 / aarch64
@@ -338,7 +338,7 @@ python3 tests/e2e.py                     # requires pip install pyte
 bash packaging/build-packages.sh target/release/dialogue arm64 0.1.0 dist
 ```
 
-The release workflow builds static Linux binaries (`x86_64` / `aarch64` musl) and macOS binaries, then attaches tarballs, `.deb`, `.rpm`, `.apk` packages and `SHA256SUMS` to the GitHub Release.
+The release workflow builds static Linux binaries (`x86_64` / `aarch64` musl), then attaches tarballs, `.deb`, `.rpm`, `.apk` packages and `SHA256SUMS` to the GitHub Release.
 
 ## Project layout
 

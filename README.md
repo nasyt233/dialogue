@@ -62,8 +62,8 @@ iwr -useb https://raw.githubusercontent.com/nasyt233/dialogue/main/install.ps1 |
 
 GitHub Releases 提供：
 
-- 原始二进制（供一键安装脚本使用）：`dialogue-0.1.0-linux-amd64`、`linux-arm64`、`win-amd64.exe`、`macos-amd64`、`macos-arm64`
-- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64` / `win-amd64` / `macos-amd64` / `macos-arm64`
+- 原始二进制（供一键安装脚本使用）：`dialogue-0.1.0-linux-amd64`、`linux-arm64`、`win-amd64.exe`、`macos-amd64`（arm64 在 runner 可用时提供）
+- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64` / `win-amd64` / `macos-amd64`
 - `dialogue_0.1.0-1_amd64.deb`、`dialogue_0.1.0-1_arm64.deb`
 - x86_64 / aarch64 的 `.rpm`
 - Alpine x86_64 / aarch64 的 `.apk`
@@ -409,7 +409,7 @@ python3 tests/e2e.py          # 需要 pip install pyte，自动跑 pty 端到�
 bash packaging/build-packages.sh target/release/dialogue arm64 0.1.0 dist
 ```
 
-GitHub Actions 会在 `v*` 标签上构建 Linux 静态 x86_64/aarch64，并自动生成 `.deb`、`.rpm`、`.apk`、tar.gz 和校验文件。macOS 可从源码构建（终端依赖 `/dev/tty` 和 `/bin/sh`）。
+GitHub Actions 会在 `v*` 标签上构建 Linux 静态 x86_64/aarch64 和 Windows x64，并自动生成 `.deb`、`.rpm`、`.apk`、tar.gz 和校验文件；macOS 由独立工作流构建并附加。
 
 Release 构建启用了 `opt-level = "z"`、fat LTO、单 codegen unit 和 strip，当前 aarch64 单文件约 670 KiB。
 

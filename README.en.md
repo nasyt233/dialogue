@@ -39,15 +39,34 @@
 
 ## Install
 
+### One-line install (recommended)
+
+GitHub is the default source; GitCode is a fallback mirror. The script detects Linux / macOS / Windows (Git Bash) and amd64 / arm64:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nasyt233/dialogue/main/install.sh | sh
+```
+
+Native Windows PowerShell:
+
+```powershell
+iwr -useb https://raw.githubusercontent.com/nasyt233/dialogue/main/install.ps1 | iex
+```
+
+You can also download [install.sh](install.sh), inspect it, and run it locally. Installation priority: `$PREFIX/bin` (Termux) → `/usr/local/bin` → `~/.local/bin`; Windows installs to `%LOCALAPPDATA%\Programs\dialogue`.
+
 ### Prebuilt packages
 
 GitHub Releases include:
 
-- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64`
+- Raw binaries used by the installer: `dialogue-0.1.0-linux-amd64`, `linux-arm64`, `win-amd64.exe`, `macos-amd64`
+- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64` / `win-amd64` / `macos-amd64`
 - `dialogue_0.1.0-1_amd64.deb`, `dialogue_0.1.0-1_arm64.deb`
 - `.rpm` packages for x86_64 / aarch64
 - `.apk` packages for Alpine x86_64 / aarch64
 - `SHA256SUMS`
+
+> macOS artifacts are built by a separate workflow and attached to the release a few minutes after Linux/Windows. Apple Silicon falls back to the x86_64 (Rosetta) build when the arm64 runner is busy.
 
 ```bash
 # Debian / Ubuntu
@@ -339,7 +358,7 @@ python3 tests/e2e.py                     # requires pip install pyte
 bash packaging/build-packages.sh target/release/dialogue arm64 0.1.0 dist
 ```
 
-The release workflow builds static Linux binaries (`x86_64` / `aarch64` musl), then attaches tarballs, `.deb`, `.rpm`, `.apk` packages and `SHA256SUMS` to the GitHub Release.
+The release workflow builds static Linux binaries (`x86_64` / `aarch64` musl) and Windows x64, then attaches tarballs, raw binaries, `.deb`, `.rpm`, `.apk` packages and `SHA256SUMS` to the GitHub Release. macOS is built by a separate workflow and attached afterwards.
 
 ## Project layout
 

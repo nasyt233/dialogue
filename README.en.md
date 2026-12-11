@@ -4,12 +4,12 @@
 
 > A modern, mouse-friendly `dialog` / `whiptail` replacement written in Rust — with true-color ANSI pipe rendering, wheel support, live progress consoles, and a small Rust library API.
 
-[![CI](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml)
+[![CI](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/nasyt233/dialogue)](https://github.com/nasyt233/dialogue/releases)
 [![Crates.io](https://img.shields.io/crates/v/dialogue-tui.svg)](https://crates.io/crates/dialogue-tui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![dialogue interactive demo gallery](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/help-gallery.png)
+![dialogue interactive demo gallery](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/help-gallery.png)
 
 `dialogue` is designed for shell scripts: it keeps the familiar `dialog` / `whiptail` style but gives the UI a modern makeover, plus capabilities the originals do not have: preserving the original ANSI colors of piped command output, and showing live logs and progress bars for `tar`, `curl`, `wget`, `aria2c` and `git clone`.
 
@@ -17,9 +17,9 @@
 
 | Backtitle + message box | Menu with backtitle |
 | --- | --- |
-| ![message box](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/msgbox.png) | ![menu](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/menu.png) |
+| ![message box](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/msgbox.png) | ![menu](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/menu.png) |
 | **Run a command** | **Live download progress** |
-| ![run command](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/run.png) | ![download progress](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/progress.png) |
+| ![run command](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/run.png) | ![download progress](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/progress.png) |
 
 ## Features
 

@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README.en.md)
 
-[![CI](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml)
+[![CI](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/nasyt233/dialogue)](https://github.com/nasyt233/dialogue/releases)
 [![Crates.io](https://img.shields.io/crates/v/dialogue-tui.svg)](https://crates.io/crates/dialogue-tui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -11,7 +11,7 @@
 
 `dialogue` 面向 shell 脚本：把脚本里的“弹窗”换成更好看、更顺手，同时尽量保持原有用法的版本，并补上 `dialog` 没有的能力：显示 `neofetch` 的原始 ANSI 颜色、实时展示 `tar` / `curl` / `git clone` 的进度。
 
-![dialogue 交互式演示画廊](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/help-gallery.png)
+![dialogue 交互式演示画廊](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/help-gallery.png)
 
 ## 特性
 
@@ -31,9 +31,9 @@
 
 | 返回顶部横幅 + 消息框 | 菜单 + backtitle |
 | --- | --- |
-| ![消息框](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/msgbox.png) | ![菜单](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/menu.png) |
+| ![消息框](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/msgbox.png) | ![菜单](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/menu.png) |
 | **命令执行** | **实时下载进度** |
-| ![命令执行](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/run.png) | ![下载进度](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/progress.png) |
+| ![命令执行](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/run.png) | ![下载进度](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/progress.png) |
 
 > 截图由真实 TUI 通过 `scripts/screenshots.py` 生成。
 

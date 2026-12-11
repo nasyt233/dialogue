@@ -14,18 +14,12 @@ pub struct CommandStream {
     pub status: Arc<Mutex<Option<i32>>>,
 }
 
-/// Run `command` with `/bin/sh -c`, merging stderr into stdout so the console
-/// keeps the original ordering. stdin is closed so the command never steals the
-/// dialog's keyboard input.
+/// Run `command` with the platform shell, merging stderr into stdout so the
+/// console keeps the original ordering. stdin is closed so the command never
+/// steals the dialog's keyboard input.
 pub fn spawn(command: &str) -> io::Result<CommandStream> {
-    let shell = if std::path::Path::new("/bin/sh").exists() {
-        "/bin/sh"
-    } else {
-        "sh"
-    };
-    let mut child = Command::new(shell)
-        .arg("-c")
-        .arg(format!("exec 2>&1\n{command}"))
+    let mut cmd = platform_shell(command);
+    let mut child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -60,4 +54,31 @@ pub fn spawn(command: &str) -> io::Result<CommandStream> {
         let _ = tx.send(StreamMsg::Eof);
     });
     Ok(CommandStream { rx, status })
+}
+
+#[cfg(unix)]
+fn platform_shell(command: &str) -> Command {
+    let shell = if std::path::Path::new("/bin/sh").exists() {
+        "/bin/sh"
+    } else {
+        "sh"
+    };
+    let mut cmd = Command::new(shell);
+    cmd.arg("-c").arg(format!("exec 2>&1\n{command}"));
+    cmd
+}
+
+#[cfg(windows)]
+fn platform_shell(command: &str) -> Command {
+    let shell = std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".to_string());
+    let mut cmd = Command::new(shell);
+    cmd.args(["/D", "/S", "/C"]).arg(format!("{command} 2>&1"));
+    cmd
+}
+
+#[cfg(not(any(unix, windows)))]
+fn platform_shell(command: &str) -> Command {
+    let mut cmd = Command::new("sh");
+    cmd.arg("-c").arg(format!("exec 2>&1\n{command}"));
+    cmd
 }

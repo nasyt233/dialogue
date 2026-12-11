@@ -9,7 +9,7 @@
 
 > 用 Rust 重写的 `dialog` / `whiptail`：现代终端 UI、鼠标点击、滚轮滚动、真彩色，以及为管道设计的实时进度框。
 
-`dialogue` 面向 shell 脚本：把脚本里的“弹窗”换成更好看、更顺手，同时尽量保持原有用法的版本，并补上 `dialog` 没有的能力：显示 `neofetch` 的原始 ANSI 颜色、实时展示 `tar` / `curl` / `git clone` 的进度。
+`dialogue` 面向 shell 脚本：把脚本里的“弹窗”换成更好看、更顺手，同时尽量保持原有用法的版本，并补上 `dialog` 没有的能力：显示 `neofetch` 的原始 ANSI 颜色、实时展示 `tar` / `curl` / `git clone` 的进度。支持 Linux、macOS 和 Windows 10+ 终端。
 
 ![dialogue 交互式演示画廊](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/help-gallery.png)
 
@@ -23,6 +23,7 @@
 - **灵活尺寸**：`0 0` 自动调整，`--size "高 宽 [列表高]"` 固定；也接受 `dialog` / `whiptail` 的位置尺寸写法。
 - **颜色标记**：`<color=red>`、`<color=#ff8800>`、`<b>` 等，支持嵌套。
 - **命令执行**：`dialogue run` 直接运行 shell 命令，实时显示 stdout / stderr / 退出码。
+- **跨平台**：支持 Linux（含 Termux/proot）、macOS、Windows 10+；提供一键安装脚本。
 - **交互式帮助**：`dialogue` / `dialogue help` 打开演示画廊，所有类型的预览 + 可运行示例。
 - **TTY 感知**：`name=$(dialogue --input ...)` 时 stdout 被捕获，界面自动走 `/dev/tty`，不会污染输出；也兼容 `2>&1 1>/dev/tty`。
 - **可作为 Rust 库使用**：在 Cargo.toml 里加路径依赖，直接调用 `dialogue::msgbox()` / `yesno()` / `menu()` 等。
@@ -41,15 +42,34 @@
 
 需要 Rust 1.74+ 和一款支持真彩色的终端。
 
+### 一键安装（推荐）
+
+默认从 GitHub 下载，GitCode 作为备用镜像；自动识别 Linux / macOS / Windows（Git Bash）和 amd64 / arm64：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nasyt233/dialogue/main/install.sh | sh
+```
+
+Windows 原生 PowerShell：
+
+```powershell
+iwr -useb https://raw.githubusercontent.com/nasyt233/dialogue/main/install.ps1 | iex
+```
+
+也可以先下载 [install.sh](install.sh) 检查后执行。安装目录优先级：`$PREFIX/bin`（Termux）→ `/usr/local/bin` → `~/.local/bin`；Windows 安装到 `%LOCALAPPDATA%\Programs\dialogue`。
+
 ### 预编译包
 
 GitHub Releases 提供：
 
-- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64`
+- 原始二进制（供一键安装脚本使用）：`dialogue-0.1.0-linux-amd64`、`linux-arm64`、`win-amd64.exe`、`macos-amd64`、`macos-arm64`
+- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64` / `win-amd64` / `macos-amd64` / `macos-arm64`
 - `dialogue_0.1.0-1_amd64.deb`、`dialogue_0.1.0-1_arm64.deb`
 - x86_64 / aarch64 的 `.rpm`
 - Alpine x86_64 / aarch64 的 `.apk`
 - `SHA256SUMS`
+
+> macOS 产物由独立工作流构建并附加到 Release，可能比 Linux/Windows 产物晚几分钟出现。
 
 ```bash
 # Debian / Ubuntu
@@ -409,7 +429,9 @@ src/color.rs    颜色解析、主题
 src/date.rs     日历算法
 src/stream.rs   进度框的 stdin 流读取
 src/exec.rs     run 命令执行与 stdout/stderr 合并
-src/tty.rs      备选屏幕 / raw mode / 鼠标捕获
+src/tty.rs      备选屏幕 / raw mode / 鼠标捕获（Unix / Windows）
+install.sh      一键安装脚本（默认 GitHub）
+install.ps1     Windows PowerShell 安装脚本
 packaging/      nfpm deb/rpm/apk 打包脚本
 scripts/        截图生成脚本
 .github/        CI 与 Release 工作流

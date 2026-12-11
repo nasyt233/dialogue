@@ -114,18 +114,19 @@ pub fn civil_from_days(z: i64) -> (i32, u32, u32) {
     ((y + if m <= 2 { 1 } else { 0 }) as i32, m, d)
 }
 
-/// Local date and time via libc; falls back to UTC-ish 1970 if unavailable.
+/// Local date and time. Uses libc on Unix and the Win32 API on Windows.
 pub fn local_now() -> (i32, u32, u32) {
     let (y, m, d, _, _, _) = local_now_full();
     (y, m, d)
 }
 
+#[cfg(unix)]
 pub fn local_now_full() -> (i32, u32, u32, u32, u32, u32) {
     unsafe {
         let t: libc::time_t = libc::time(std::ptr::null_mut());
         let mut tm: libc::tm = std::mem::zeroed();
         if libc::localtime_r(&t, &mut tm).is_null() {
-            return (1970, 1, 1, 0, 0, 0);
+            return utc_now_full();
         }
         (
             tm.tm_year + 1900,
@@ -136,6 +137,70 @@ pub fn local_now_full() -> (i32, u32, u32, u32, u32, u32) {
             tm.tm_sec as u32,
         )
     }
+}
+
+#[cfg(windows)]
+pub fn local_now_full() -> (i32, u32, u32, u32, u32, u32) {
+    #[repr(C)]
+    struct SystemTime {
+        year: u16,
+        month: u16,
+        day_of_week: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        milliseconds: u16,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetLocalTime(lp_system_time: *mut SystemTime);
+    }
+    let mut t = SystemTime {
+        year: 0,
+        month: 0,
+        day_of_week: 0,
+        day: 0,
+        hour: 0,
+        minute: 0,
+        second: 0,
+        milliseconds: 0,
+    };
+    unsafe { GetLocalTime(&mut t) };
+    if t.year == 0 || t.month == 0 || t.day == 0 {
+        return utc_now_full();
+    }
+    (
+        t.year as i32,
+        t.month as u32,
+        t.day as u32,
+        t.hour as u32,
+        t.minute as u32,
+        t.second as u32,
+    )
+}
+
+#[cfg(not(any(unix, windows)))]
+pub fn local_now_full() -> (i32, u32, u32, u32, u32, u32) {
+    utc_now_full()
+}
+
+fn utc_now_full() -> (i32, u32, u32, u32, u32, u32) {
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let days = seconds.div_euclid(86_400);
+    let rest = seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    (
+        year,
+        month,
+        day,
+        (rest / 3600) as u32,
+        ((rest % 3600) / 60) as u32,
+        (rest % 60) as u32,
+    )
 }
 
 pub fn month_label(year: i32, month: u32) -> String {

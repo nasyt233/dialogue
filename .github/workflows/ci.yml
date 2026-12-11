@@ -47,6 +47,20 @@ jobs:
           DIALOGUE_BIN: target/release/dialogue
         run: python3 tests/e2e.py
 
+  windows:
+    name: Compile check (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-check
+      - name: Check
+        run: cargo check --target x86_64-pc-windows-msvc
+
   packages:
     name: Package smoke test (.deb/.rpm/.apk)
     runs-on: ubuntu-22.04

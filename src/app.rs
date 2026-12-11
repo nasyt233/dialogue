@@ -2724,9 +2724,7 @@ impl TimeState {
 // ---------------------------------------------------------------------------
 
 fn home_path() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"))
+    crate::cli::home_dir()
 }
 
 fn display_path(path: &Path) -> String {

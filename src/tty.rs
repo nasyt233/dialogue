@@ -1,11 +1,10 @@
 //! Terminal session management.
 //!
-//! The UI may need to draw to `/dev/tty` even when stdout is captured by a
-//! shell command substitution (`name=$(dialogue --input ...)`). Crossterm's
-//! input and raw-mode helpers already fall back to `/dev/tty`, so the only
-//! special handling needed is choosing the right writer.
+//! The UI may need to draw to `/dev/tty` (Unix) or `CONOUT$` (Windows) even
+//! when stdout is captured by a shell command substitution. Crossterm's input
+//! and raw-mode helpers already use the console when stdin is redirected, so
+//! the only special handling needed is choosing the right output writer.
 
-use std::fs::File;
 use std::io::{self, IsTerminal, Write};
 
 use crossterm::{
@@ -66,12 +65,33 @@ impl Drop for Session {
 
 /// One writer for the renderer and one for session setup/restore.
 pub fn open_writers() -> io::Result<(Box<dyn Write>, Box<dyn Write>)> {
+    #[cfg(windows)]
+    let _ = crossterm::ansi_support::supports_ansi();
+
     if io::stdout().is_terminal() {
         Ok((Box::new(io::stdout()), Box::new(io::stdout())))
     } else {
-        let a = File::options().read(true).write(true).open("/dev/tty")?;
-        let b = a.try_clone()?;
-        Ok((Box::new(a), Box::new(b)))
+        #[cfg(unix)]
+        {
+            use std::fs::File;
+            let a = File::options().read(true).write(true).open("/dev/tty")?;
+            let b = a.try_clone()?;
+            Ok((Box::new(a), Box::new(b)))
+        }
+        #[cfg(windows)]
+        {
+            use std::fs::OpenOptions;
+            let a = OpenOptions::new().write(true).open("CONOUT$")?;
+            let b = a.try_clone()?;
+            Ok((Box::new(a), Box::new(b)))
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "redirected dialogs are only supported on Unix and Windows",
+            ))
+        }
     }
 }
 

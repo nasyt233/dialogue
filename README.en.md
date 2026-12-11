@@ -11,7 +11,7 @@
 
 ![dialogue interactive demo gallery](https://raw.githubusercontent.com/nasyt233/dialogue/main/docs/images/help-gallery.png)
 
-`dialogue` is designed for shell scripts: it keeps the familiar `dialog` / `whiptail` style but gives the UI a modern makeover, plus capabilities the originals do not have: preserving the original ANSI colors of piped command output, and showing live logs and progress bars for `tar`, `curl`, `wget`, `aria2c` and `git clone`.
+`dialogue` is designed for shell scripts: it keeps the familiar `dialog` / `whiptail` style but gives the UI a modern makeover, plus capabilities the originals do not have: preserving the original ANSI colors of piped command output, and showing live logs and progress bars for `tar`, `curl`, `wget`, `aria2c` and `git clone`. It runs on Linux, macOS and Windows 10+ terminals.
 
 ## Screenshots
 
@@ -29,6 +29,7 @@
 - **ANSI pipe rendering** — parses the output of `neofetch`, `ls --color`, `git`, etc. into a screen grid while preserving true-color/256-color SGR, cursor movement and wide characters.
 - **Live progress consoles** — `dialogue zip` / `dow` / `git` stream stdin and refresh the progress bar, latest status line, byte count and elapsed time in real time.
 - **Run commands** — `dialogue run "prompt" "command"` executes a shell command with stdout/stderr merged, showing a live console and the exit status.
+- **Cross-platform** — Linux (including Termux/proot), macOS, and Windows 10+; one-click installers included.
 - **Flexible layout** — `0 0` auto-sizes; `--size "height width [list-height]"` fixes it; classic `dialog`/`whiptail` positional sizes are accepted.
 - **Rich markup** — `<color=red>`, `<color=#ff8800>`, `<b>`, `<u>`, `<bg=blue>` and nested tags.
 - **Interactive help** — run `dialogue` or `dialogue help` to open a gallery with 16 demos, previews and runnable examples.
@@ -356,7 +357,9 @@ src/color.rs       color parsing and theme
 src/date.rs        calendar arithmetic
 src/stream.rs      stdin stream for progress dialogs
 src/exec.rs        `run` command execution + merged output
-src/tty.rs         alternate screen / raw mode / mouse capture
+src/tty.rs         alternate screen / raw mode / mouse capture (Unix / Windows)
+install.sh         one-line installer (GitHub first)
+install.ps1        Windows PowerShell installer
 packaging/         nfpm deb/rpm/apk packaging
 scripts/           screenshot generator
 ```

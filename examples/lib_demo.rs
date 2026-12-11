@@ -17,7 +17,13 @@ fn main() -> io::Result<()> {
     let picked = dialogue::file("选择一个文件", ".")?;
     let day = dialogue::date("选择日期")?;
     let clock = dialogue::time("选择时间")?;
-    let exit = dialogue::run_command("执行命令", "uname -a")?;
+    #[cfg(unix)]
+    let command = "uname -a";
+    #[cfg(windows)]
+    let command = "ver";
+    #[cfg(not(any(unix, windows)))]
+    let command = "echo hello";
+    let exit = dialogue::run_command("执行命令", command)?;
 
     dialogue::msgbox(format!(
         "菜单：{choice:?}\n文件：{picked:?}\n日期：{day:?}\n时间：{clock:?}\n命令退出码：{exit:?}"

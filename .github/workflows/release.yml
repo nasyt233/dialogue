@@ -20,17 +20,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux static binaries + system packages
+          # Linux static binaries + .deb/.rpm/.apk
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-musl
             target_name: linux-amd64
             package_arch: amd64
+            ext: ''
             use_zig: true
           - os: ubuntu-22.04
             target: aarch64-unknown-linux-musl
             target_name: linux-arm64
             package_arch: arm64
+            ext: ''
             use_zig: true
+
+          # Windows x64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            target_name: win-amd64
+            package_arch: ''
+            ext: '.exe'
+            use_zig: false
 
     steps:
       - uses: actions/checkout@v4
@@ -79,19 +89,21 @@ jobs:
         if: '!matrix.use_zig'
         run: cargo build --release --target ${{ matrix.target }}
 
-      - name: Package tarball
+      - name: Package artifacts
         shell: bash
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          SRC="target/${{ matrix.target }}/release/dialogue"
-          STAGE="dist/stage"
-          rm -rf dist "$STAGE"
-          mkdir -p "$STAGE"
-          cp "$SRC" "$STAGE/dialogue"
-          cp README.md README.en.md LICENSE "$STAGE/"
-          chmod +x "$STAGE/dialogue"
-          tar -czf "dist/dialogue-${VERSION}-${{ matrix.target_name }}.tar.gz" -C "$STAGE" .
-          rm -rf "$STAGE"
+          SRC="target/${{ matrix.target }}/release/dialogue${{ matrix.ext }}"
+          test -f "$SRC"
+          rm -rf dist dist-stage
+          mkdir -p dist dist-stage
+          cp "$SRC" "dist-stage/dialogue${{ matrix.ext }}"
+          cp README.md README.en.md LICENSE dist-stage/
+          cp "$SRC" "dist/dialogue-${VERSION}-${{ matrix.target_name }}${{ matrix.ext }}"
+          chmod +x "dist/dialogue-${VERSION}-${{ matrix.target_name }}${{ matrix.ext }}" || true
+          tar -czf "dist/dialogue-${VERSION}-${{ matrix.target_name }}.tar.gz" -C dist-stage .
+          rm -rf dist-stage
+          ls -lh dist
 
       - name: Install nfpm
         if: matrix.package_arch != ''
@@ -107,8 +119,9 @@ jobs:
         shell: bash
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          SRC="target/${{ matrix.target }}/release/dialogue"
-          bash packaging/build-packages.sh "$SRC" "${{ matrix.package_arch }}" "$VERSION" dist
+          bash packaging/build-packages.sh \
+            "target/${{ matrix.target }}/release/dialogue" \
+            "${{ matrix.package_arch }}" "$VERSION" dist
           ls -lh dist
 
       - name: Upload artifacts

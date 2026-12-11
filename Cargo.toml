@@ -1,15 +1,26 @@
 [package]
-name = "dialogue"
+name = "dialogue-tui"
 version = "0.1.0"
 edition = "2021"
 description = "A modern, mouse-friendly TUI dialog for shell scripts"
 license = "MIT"
 repository = "https://github.com/nasyt233/dialogue"
+homepage = "https://github.com/nasyt233/dialogue"
+documentation = "https://docs.rs/dialogue-tui"
 authors = ["NAS油条 (nasyt) <sfsyt233@outlook.com>"]
-readme = "README.md"
+readme = "README.en.md"
 rust-version = "1.74"
 keywords = ["tui", "dialog", "whiptail", "shell", "cli"]
 categories = ["command-line-utilities"]
+exclude = ["docs/images/*", ".github/*", "scripts/*", "packaging/*"]
+
+[lib]
+name = "dialogue"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dialogue"
+path = "src/main.rs"
 
 [dependencies]
 crossterm = "=0.28.1"

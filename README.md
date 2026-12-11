@@ -1,33 +1,17 @@
 # dialogue
 
+**简体中文** | [English](README.en.md)
+
+[![CI](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/nasyt233/dialogue/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nasyt233/dialogue)](https://github.com/nasyt233/dialogue/releases)
+[![Crates.io](https://img.shields.io/crates/v/dialogue-tui.svg)](https://crates.io/crates/dialogue-tui)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 > 用 Rust 重写的 `dialog` / `whiptail`：现代终端 UI、鼠标点击、滚轮滚动、真彩色，以及为管道设计的实时进度框。
 
 `dialogue` 面向 shell 脚本：把脚本里的“弹窗”换成更好看、更顺手，同时尽量保持原有用法的版本，并补上 `dialog` 没有的能力：显示 `neofetch` 的原始 ANSI 颜色、实时展示 `tar` / `curl` / `git clone` 的进度。
 
-```
-$ dialogue help
-✦ dialogue  交互式演示 · 共 16 个示例                              v0.1.0
-
-╭─✦─示例列表───────────────────╮  ╭─✦─效果预览───────────────────────────╮
-│ ▌ 01 消息框 msgbox      基础 │  │ 消息框 msgbox    基础               │
-│   02 确认 yesno         基础 │  │                                     │
-│   03 输入 input         基础 │  │ 标题、自动尺寸、颜色标记与按钮。    │
-│   04 菜单 menu          选择 │  │                                     │
-│   05 菜单简写 menu      选择 │  │ 命令                                │
-│   06 背景色菜单         选择 │  │ $ dialogue --msgbox "你好" 30 20     │
-│   07 文件选择 file      选择 │  │                                     │
-│   08 文件夹选择 fold    选择 │  │ 效果预览                            │
-│   09 日期 date          选择 │  │   ╭─◇─消息框 msgbox──────────╮      │
-│   10 时间 time          选择 │  │   │           你好            │      │
-│   11 管道彩色 msgbox    管道 │  │   │                           │      │
-│   12 管道确认 yesno     管道 │  │   │           确定            │      │
-│   13 命令执行 run       执行 │  │   ╰───────────────────────────╯      │
-│   14 解压进度 zip       进度 │  │                                     │
-│   15 下载进度 dow       进度 │  │                                     │
-│   16 Git 克隆进度       进度 │  │                                     │
-╰──────────────────────────────╯  ╰─Enter 打开真实对话框体验────────────╯
-↑↓ 选择 · Enter 运行演示 · PgUp/PgDn 翻页 · q / Esc 退出   dialogue help
-```
+![dialogue 交互式演示画廊](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/help-gallery.png)
 
 ## 特性
 
@@ -43,9 +27,57 @@ $ dialogue help
 - **TTY 感知**：`name=$(dialogue --input ...)` 时 stdout 被捕获，界面自动走 `/dev/tty`，不会污染输出；也兼容 `2>&1 1>/dev/tty`。
 - **可作为 Rust 库使用**：在 Cargo.toml 里加路径依赖，直接调用 `dialogue::msgbox()` / `yesno()` / `menu()` 等。
 
+## 界面截图
+
+| 返回顶部横幅 + 消息框 | 菜单 + backtitle |
+| --- | --- |
+| ![消息框](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/msgbox.png) | ![菜单](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/menu.png) |
+| **命令执行** | **实时下载进度** |
+| ![命令执行](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/run.png) | ![下载进度](https://raw.githubusercontent.com/nasyt233/dialogue/master/docs/images/progress.png) |
+
+> 截图由真实 TUI 通过 `scripts/screenshots.py` 生成。
+
 ## 安装
 
 需要 Rust 1.74+ 和一款支持真彩色的终端。
+
+### 预编译包
+
+GitHub Releases 提供：
+
+- `dialogue-0.1.0-linux-amd64.tar.gz` / `linux-arm64`、`macos-amd64` / `macos-arm64`
+- `dialogue_0.1.0-1_amd64.deb`、`dialogue_0.1.0-1_arm64.deb`
+- x86_64 / aarch64 的 `.rpm`
+- Alpine x86_64 / aarch64 的 `.apk`
+- `SHA256SUMS`
+
+```bash
+# Debian / Ubuntu
+sudo dpkg -i dialogue_0.1.0-1_amd64.deb
+
+# Fedora / RHEL / openSUSE
+sudo rpm -i dialogue-0.1.0-1.x86_64.rpm
+
+# Alpine
+sudo apk add --allow-untrusted dialogue_0.1.0-r1_x86_64.apk
+
+# 或使用免安装压缩包
+tar -xzf dialogue-0.1.0-linux-amd64.tar.gz
+install -m755 dialogue ~/.local/bin/
+```
+
+> 系统包会安装 `/usr/bin/dialogue`，文档放在 `/usr/share/doc/dialogue/`。
+
+### Cargo 安装
+
+GitHub 项目名是 `dialogue`；crates.io 上包名是 **`dialogue-tui`**（`dialogue` 已被一个无关的 NNTP 库占用）。库名和二进制名仍然是 `dialogue`：
+
+```bash
+cargo install dialogue-tui
+dialogue --version
+```
+
+### 从源码构建
 
 ```bash
 git clone https://github.com/nasyt233/dialogue.git
@@ -294,11 +326,13 @@ dialogue --backtitle "安装向导" --title "确认" --yesno "继续？" 10 60
 
 ## 作为 Rust 库使用
 
-项目同时提供 `lib`。在另一个 Cargo 项目里添加路径依赖：
+项目同时提供 `lib`。发布的 crate 名称是 `dialogue-tui`，库名是 `dialogue`：
 
 ```toml
 [dependencies]
-dialogue = { path = "../dialogue" }
+dialogue-tui = "0.1"
+# 或者本地路径依赖：
+# dialogue-tui = { path = "../dialogue" }
 ```
 
 最简单的调用：
@@ -350,7 +384,12 @@ API 速查：
 cargo build --release
 cargo test                    # 单元测试 + CLI 集成测试
 python3 tests/e2e.py          # 需要 pip install pyte，自动跑 pty 端到端测试
+
+# 生成 deb/rpm/apk（需要先安装 nfpm）
+bash packaging/build-packages.sh target/release/dialogue arm64 0.1.0 dist
 ```
+
+GitHub Actions 会在 `v*` 标签上构建 Linux 静态 x86_64/aarch64、macOS 二进制，并自动生成 `.deb`、`.rpm`、`.apk`、tar.gz 和校验文件。
 
 Release 构建启用了 `opt-level = "z"`、fat LTO、单 codegen unit 和 strip，当前 aarch64 单文件约 645 KiB。
 
@@ -371,6 +410,9 @@ src/date.rs     日历算法
 src/stream.rs   进度框的 stdin 流读取
 src/exec.rs     run 命令执行与 stdout/stderr 合并
 src/tty.rs      备选屏幕 / raw mode / 鼠标捕获
+packaging/      nfpm deb/rpm/apk 打包脚本
+scripts/        截图生成脚本
+.github/        CI 与 Release 工作流
 ```
 
 ## License

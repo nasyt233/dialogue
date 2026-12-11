@@ -180,6 +180,72 @@ def test_menu(tmp):
     check("menu Down+Enter outputs tag", code == 0 and text.strip() == "1", f"exit={code} out={text!r}")
 
 
+def test_compact_menu(tmp):
+    out = os.path.join(tmp, "compact-menu.out")
+
+    def act(s):
+        assert s.wait_text("这是1"), s.display()
+        s.send("\x1b[B\r")
+    _, code = with_session(
+        [BIN, "menu", "菜单2", "0", "0", "0", "1:这是1 2:这是2"],
+        act,
+        stdout_file=out,
+    )
+    text = open(out, encoding="utf-8").read()
+    check("compact menu syntax", code == 0 and text.strip() == "2", f"exit={code} out={text!r}")
+
+
+def test_run_command():
+    def act(s):
+        assert s.wait_text("hello-run"), s.display()
+        assert s.wait_text("退出码 0"), s.display()
+        s.send("\r")
+    _, code = with_session(
+        [BIN, "run", "执行命令", "printf 'hello-run\\n'"],
+        act,
+    )
+    check("run executes command and shows exit status", code == 0, f"exit={code}")
+
+
+def test_backtitle():
+    def act(s):
+        assert s.wait_text("BACKTITLE-TEST"), s.display()
+        s.send("\x1b")
+    _, code = with_session(
+        [BIN, "--backtitle", "BACKTITLE-TEST", "--msgbox", "内容"],
+        act,
+    )
+    check("backtitle is displayed", code == 0, f"exit={code}")
+
+
+def test_wheel_step():
+    out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "dialogue-wheel.out")
+
+    def act(s):
+        assert s.wait_text("选项一"), s.display()
+        s.send("\x1b[<65;30;10M")
+        time.sleep(0.15)
+        s.send("\r")
+    session, code = with_session(
+        [BIN, "menu", "选择", "1", "选项一", "2", "选项二", "3", "选项三"],
+        act,
+        stdout_file=out,
+    )
+    text = open(out, encoding="utf-8").read()
+    check("wheel moves exactly one row", code == 0 and text.strip() == "2", f"exit={code} out={text!r}")
+
+
+def test_dialog_redirect_idiom():
+    script = f"v=$({BIN} --input '请输入名字' 0 0 小明 2>&1 1>/dev/tty); echo GOT=$v"
+
+    def act(s):
+        assert s.wait_text("请输入名字"), s.display()
+        s.send("\r")
+        assert s.wait_text("GOT=小明"), s.display()
+    _, code = with_session(["/bin/bash", "-c", script], act, timeout=8)
+    check("dialog 2>&1 1>/dev/tty idiom", code == 0, f"exit={code}")
+
+
 def test_progress():
     script = (
         "{ printf '  %% Total    %% Received %% Xferd  Average Speed\\n'; "
@@ -223,6 +289,11 @@ def main():
         test_yesno_mouse(tmp)
         test_input(tmp)
         test_menu(tmp)
+        test_compact_menu(tmp)
+        test_run_command()
+        test_backtitle()
+        test_wheel_step()
+        test_dialog_redirect_idiom()
         test_progress()
         test_command_substitution(tmp)
     finally:

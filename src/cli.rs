@@ -22,6 +22,8 @@ pub enum Kind {
     Time,
     /// Live streaming progress console for piped tar/unzip/curl/wget/git output.
     Progress,
+    /// Execute a command and stream its combined stdout/stderr into the console.
+    Run,
 }
 
 impl Kind {
@@ -41,9 +43,8 @@ impl Kind {
             "time" | "timebox" => Some(Self::Time),
             "zip" | "unzip" | "tar" | "7z" | "rar" | "compress" | "extract" | "pack"
             | "archive" | "dow" | "download" | "curl" | "wget" | "aria2" | "aria2c" | "git"
-            | "gitclone" | "git-clone" | "clone" | "progress" | "run" | "stream" => {
-                Some(Self::Progress)
-            }
+            | "gitclone" | "git-clone" | "clone" | "progress" | "stream" => Some(Self::Progress),
+            "run" | "exec" | "cmd" | "shell" => Some(Self::Run),
             _ => None,
         }
     }
@@ -59,6 +60,7 @@ impl Kind {
             Self::Date => "选择日期",
             Self::Time => "选择时间",
             Self::Progress => "进度",
+            Self::Run => "执行",
         }
     }
 
@@ -73,6 +75,7 @@ impl Kind {
             Self::Date => "请选择一个日期",
             Self::Time => "请选择一个时间",
             Self::Progress => "正在处理",
+            Self::Run => "执行命令",
         }
     }
 }
@@ -99,7 +102,9 @@ pub struct Config {
     pub message: String,
     pub message_given: bool,
     pub size: Size,
+    pub backtitle: Option<String>,
     pub clear: bool,
+    pub run_command: Option<String>,
     pub bg: Color,
     pub items: Vec<MenuItem>,
     pub default_item: Option<String>,
@@ -127,6 +132,7 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
     let mut kind: Option<Kind> = None;
     let mut box_keyword: Option<String> = None;
     let mut title: Option<String> = None;
+    let mut backtitle: Option<String> = None;
     let mut bg = Color::Default;
     let mut size_opt: Option<Size> = None;
     let mut clear = false;
@@ -169,6 +175,11 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
                     .ok_or_else(|| "选项 --title 缺少内容".to_string())?;
                 title = Some(v);
             }
+            "backtitle" => {
+                let v = take_value(&mut iter, inline)
+                    .ok_or_else(|| "选项 --backtitle 缺少内容".to_string())?;
+                backtitle = Some(v);
+            }
             "bg-color" | "background" | "background-color" | "bg" => {
                 let v = take_value(&mut iter, inline)
                     .ok_or_else(|| "选项 --bg-color 缺少颜色".to_string())?;
@@ -205,7 +216,7 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
             "default-no" | "defaultno" => default_no = true,
             // Common options accepted for script compatibility but not needed
             // by this implementation.
-            "backtitle" | "output-fd" | "input-fd" | "aspect" | "column-separator" | "timeout"
+            "output-fd" | "input-fd" | "aspect" | "column-separator" | "timeout"
             | "help-button" | "help-label" | "extra-button" | "extra-label" | "password"
             | "menu-height" | "form-height" | "begin" | "exit-label" | "item-help" => {
                 let _ = take_value(&mut iter, inline);
@@ -281,7 +292,8 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
     }
 
     let mut positional_size: Option<Size> = None;
-    if pos.len() >= 2 && is_u16(&pos[0]) && is_u16(&pos[1]) {
+    let mut run_command: Option<String> = None;
+    if kind != Kind::Run && pos.len() >= 2 && is_u16(&pos[0]) && is_u16(&pos[1]) {
         let height = pos[0].parse().unwrap_or(0);
         let width = pos[1].parse().unwrap_or(0);
         pos.drain(0..2);
@@ -319,30 +331,37 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
             }
         }
         Kind::Menu => {
-            // The optional third positional number is the list height. Only
-            // consume it when the remaining tokens still form valid pairs.
+            // The optional third positional number is the list height. Consume
+            // it only when the remaining tokens can still be understood as
+            // either classic pairs or the compact "1:item 2:item" form.
             if positional_size.is_some() && !pos.is_empty() && is_u16(&pos[0]) {
-                let remaining = pos.len() - 1;
-                if remaining >= 2 && remaining % 2 == 0 {
-                    let list_height = pos[0].parse::<u16>().unwrap_or(0);
-                    pos.remove(0);
+                let mut candidate = pos.clone();
+                let list_height = candidate.remove(0).parse::<u16>().unwrap_or(0);
+                let pairs_ok = !candidate.is_empty() && candidate.len() % 2 == 0;
+                let compact_ok = parse_compact_menu(&candidate).is_some();
+                if pairs_ok || compact_ok {
+                    pos = candidate;
                     if let Some(size) = positional_size.as_mut() {
                         size.list_height = Some(list_height);
                     }
                 }
             }
-            if pos.len() % 2 != 0 {
-                return Err(format!(
-                    "菜单参数必须成对出现（标签 描述），当前剩下 {} 个参数",
-                    pos.len()
-                ));
-            }
-            let mut it = pos.drain(..);
-            while let (Some(tag), Some(label)) = (it.next(), it.next()) {
-                items.push(MenuItem {
-                    tag: crate::markup::decode_arg(&tag),
-                    label: crate::markup::decode_arg(&label),
-                });
+            if let Some(compact) = parse_compact_menu(&pos) {
+                items = compact;
+            } else {
+                if pos.len() % 2 != 0 {
+                    return Err(format!(
+                        "菜单参数必须成对出现（标签 描述），或使用 \"1:描述 2:描述\" 简写；当前剩下 {} 个参数",
+                        pos.len()
+                    ));
+                }
+                let mut it = pos.drain(..);
+                while let (Some(tag), Some(label)) = (it.next(), it.next()) {
+                    items.push(MenuItem {
+                        tag: crate::markup::decode_arg(&tag),
+                        label: crate::markup::decode_arg(&label),
+                    });
+                }
             }
         }
         Kind::File | Kind::Folder => {
@@ -375,6 +394,12 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
                     .join(" ");
                 message.push(' ');
                 message.push_str(&extra);
+            }
+        }
+        Kind::Run => {
+            if !pos.is_empty() {
+                // Keep the command verbatim; do not decode markup escapes.
+                run_command = Some(std::mem::take(&mut pos).join(" "));
             }
         }
     }
@@ -421,8 +446,10 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
             message,
             message_given,
             size,
+            backtitle: backtitle.map(|t| crate::markup::decode_arg(&t)),
             clear,
             bg,
+            run_command,
             items,
             default_item: default_item.map(|s| crate::markup::decode_arg(&s)),
             initial,
@@ -434,6 +461,31 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Command, St
         },
         warnings,
     ))
+}
+
+/// Parse the compact menu form `"1:这是1 2:这是2"` (quoted or split into
+/// several shell words). Returns None when any token does not have a tag.
+fn parse_compact_menu(tokens: &[String]) -> Option<Vec<MenuItem>> {
+    if tokens.is_empty() {
+        return None;
+    }
+    let joined = tokens.join(" ");
+    let mut items = Vec::new();
+    for part in joined.split_whitespace() {
+        let (tag, label) = part.split_once(':')?;
+        if tag.is_empty() {
+            return None;
+        }
+        items.push(MenuItem {
+            tag: crate::markup::decode_arg(tag),
+            label: crate::markup::decode_arg(label),
+        });
+    }
+    if items.is_empty() {
+        None
+    } else {
+        Some(items)
+    }
 }
 
 fn is_u16(s: &str) -> bool {
@@ -519,9 +571,11 @@ pub fn help_text() -> String {
   file     文件选择（可搜索）              fold    文件夹选择（可搜索）
   date     日期选择（日历）                time    时间选择
   zip/dow/git  流式进度框：显示实时日志、进度条和原始 ANSI 颜色
+  run      执行命令：实时显示 stdout/stderr 与退出码
 
 常用选项:
   --title "文本"          标题，支持 <color=red> 等标记
+  --backtitle "文本"      屏幕顶部横幅（dialog 兼容）
   --size "高 宽 [列表高]"  0 0 表示按内容自动调整；也可直接写两个位置数字
   --bg-color "颜色"       背景颜色，如 red / #ff8800 / 196 / teal
   --clear                 纯色清屏背景（默认是轻微渐变）
@@ -546,10 +600,13 @@ pub fn help_text() -> String {
   dialogue -clear -yesno "确定与否"
   dialogue --bg-color "red" -menu "菜单" --size "0 0 0"
   dialogue menu "<color=red>名字</color>选择菜单" 小明 "选项小明"
+  dialogue menu "菜单2" 0 0 0 "1:这是1 2:这是2"    # 菜单简写
   dialogue --input "请输入名字" 0 0 "小明"
   dialogue --file "请选择或搜索文件" 0 0 "/root"
   dialogue fold 请选择一个\n文件夹
   dialogue date 请选择一个<color=#ffffff>日期</color>
+  dialogue run "执行命令" "uname -a"
+  echo "uname -a" | dialogue run
   neofetch | dialogue msgbox 系统状态
   tar -xzvf xxx.tar.gz 2>&1 | dialogue zip "正在解压"
   curl -o "1.tar.gz" "URL" 2>&1 | dialogue dow "正在下载"
@@ -558,6 +615,7 @@ pub fn help_text() -> String {
 输出与退出码:
   普通值输出到 stdout。msgbox 无输出。
   yesno 输出 true 或 false。取消时不输出，退出码 2。
+  兼容 dialog 的捕获写法：result=$(dialogue ... 2>&1 1>/dev/tty)
   确认 0，否 1，取消 2，参数错误 3。
 "#
     )
@@ -608,6 +666,46 @@ mod tests {
         assert_eq!(c.size.height, 0);
         assert_eq!(c.items.len(), 2);
         assert_eq!(c.items[0].tag, "1");
+    }
+
+    #[test]
+    fn parses_compact_menu() {
+        let c = parse(&["menu", "菜单2", "0", "0", "0", "1:这是1 2:这是2"]);
+        assert_eq!(c.kind, Kind::Menu);
+        assert_eq!(c.size.list_height, Some(0));
+        assert_eq!(c.items.len(), 2);
+        assert_eq!(c.items[0].tag, "1");
+        assert_eq!(c.items[0].label, "这是1");
+        assert_eq!(c.items[1].tag, "2");
+        assert_eq!(c.items[1].label, "这是2");
+    }
+
+    #[test]
+    fn parses_compact_menu_split_by_shell() {
+        let c = parse(&["menu", "菜单2", "0", "0", "0", "1:这是1", "2:这是2"]);
+        assert_eq!(c.items.len(), 2);
+        assert_eq!(c.items[1].label, "这是2");
+    }
+
+    #[test]
+    fn parses_run_command() {
+        let c = parse(&["run", "执行命令", "uname -a"]);
+        assert_eq!(c.kind, Kind::Run);
+        assert_eq!(c.message, "执行命令");
+        assert_eq!(c.run_command.as_deref(), Some("uname -a"));
+    }
+
+    #[test]
+    fn parses_run_without_command() {
+        let c = parse(&["run"]);
+        assert_eq!(c.kind, Kind::Run);
+        assert!(c.run_command.is_none());
+    }
+
+    #[test]
+    fn parses_backtitle() {
+        let c = parse(&["--backtitle", "顶部横幅", "--msgbox", "hi"]);
+        assert_eq!(c.backtitle.as_deref(), Some("顶部横幅"));
     }
 
     #[test]

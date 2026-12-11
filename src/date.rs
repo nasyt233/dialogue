@@ -24,6 +24,21 @@ impl Date {
         format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)
     }
 
+    /// Parse an ISO `YYYY-MM-DD` date.
+    pub fn from_iso(s: &str) -> Option<Self> {
+        let mut parts = s.trim().split('-');
+        let year = parts.next()?.parse::<i32>().ok()?;
+        let month = parts.next()?.parse::<u32>().ok()?;
+        let day = parts.next()?.parse::<u32>().ok()?;
+        if parts.next().is_some() || !(1..=12).contains(&month) {
+            return None;
+        }
+        if day == 0 || day > days_in_month(year, month) {
+            return None;
+        }
+        Some(Self::new(year, month, day))
+    }
+
     pub fn add_days(self, delta: i64) -> Self {
         let z = days_from_civil(self.year, self.month, self.day) + delta;
         let (y, m, d) = civil_from_days(z);
@@ -149,6 +164,14 @@ mod tests {
         assert_eq!(Date::new(2024, 1, 31).add_months(1).iso(), "2024-02-29");
         assert_eq!(Date::new(2023, 1, 31).add_months(1).iso(), "2023-02-28");
         assert_eq!(Date::new(2024, 12, 31).add_days(1).iso(), "2025-01-01");
+    }
+
+    #[test]
+    fn parses_iso_dates() {
+        assert_eq!(Date::from_iso("2024-02-29"), Some(Date::new(2024, 2, 29)));
+        assert_eq!(Date::from_iso("2023-02-29"), None);
+        assert_eq!(Date::from_iso("2024-13-01"), None);
+        assert_eq!(Date::from_iso("nope"), None);
     }
 
     #[test]

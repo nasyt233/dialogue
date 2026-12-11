@@ -10,6 +10,8 @@ use std::thread;
 #[derive(Debug)]
 pub enum StreamMsg {
     Data(Vec<u8>),
+    /// Exit status of a child process started by `dialogue run`.
+    Exit(i32),
     Eof,
 }
 

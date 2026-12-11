@@ -111,6 +111,7 @@ struct ProgressState {
     finished: bool,
     percent: Option<u8>,
     status: String,
+    exit_code: Option<i32>,
     spinner: u8,
     scroll: usize,
     auto_scroll: bool,
@@ -129,6 +130,7 @@ impl ProgressState {
             finished: false,
             percent: None,
             status: String::new(),
+            exit_code: None,
             spinner: 0,
             scroll: 0,
             auto_scroll: true,
@@ -154,6 +156,7 @@ pub struct Dialog {
     cfg: Config,
     theme: Theme,
     title: StyledLine,
+    backtitle: Option<StyledLine>,
     message: Vec<StyledLine>,
     preview: Option<AnsiScreen>,
     screen: Rect,
@@ -194,10 +197,15 @@ impl Dialog {
         } else {
             title_lines.remove(0)
         };
+        let backtitle = cfg.backtitle.as_ref().and_then(|text| {
+            markup::parse_markup(text, TextStyle::default())
+                .into_iter()
+                .next()
+        });
         let message = markup::parse_markup(&cfg.message, TextStyle::default());
         let buttons = button_labels(&cfg);
         let focus = match cfg.kind {
-            Kind::MsgBox => 1,
+            Kind::MsgBox | Kind::Progress | Kind::Run => 1,
             Kind::YesNo => {
                 if cfg.default_no {
                     buttons.len().min(2)
@@ -248,15 +256,18 @@ impl Dialog {
                     field: 0,
                 })
             }
-            Kind::Progress => Body::Progress(ProgressState::new(stream.unwrap_or_else(|| {
-                let (_tx, rx) = std::sync::mpsc::channel();
-                rx
-            }))),
+            Kind::Progress | Kind::Run => {
+                Body::Progress(ProgressState::new(stream.unwrap_or_else(|| {
+                    let (_tx, rx) = std::sync::mpsc::channel();
+                    rx
+                })))
+            }
         };
         Self {
             cfg,
             theme,
             title,
+            backtitle,
             message,
             preview,
             screen: Rect::new(0, 0, width, height),
@@ -327,7 +338,7 @@ impl Dialog {
             Kind::Folder => 42,
             Kind::Date => 34,
             Kind::Time => 28,
-            Kind::Progress => 60,
+            Kind::Progress | Kind::Run => 60,
         };
         let desired_content = [title_w, msg_w, preview_w, body_min, progress_w]
             .into_iter()
@@ -363,7 +374,7 @@ impl Dialog {
             Kind::File | Kind::Folder => message_h + 1 + 2 + list_rows.max(1),
             Kind::Date => message_h + 1 + 10,
             Kind::Time => message_h + 1 + 6,
-            Kind::Progress => message_h + 4 + list_rows.max(1),
+            Kind::Progress | Kind::Run => message_h + 4 + list_rows.max(1),
         };
         let auto_h = content_h + 6;
         let max_h = if sh > 12 { sh - 2 } else { sh }.max(1);
@@ -485,6 +496,7 @@ impl Dialog {
                 );
             }
         }
+        self.draw_backtitle(&mut canvas);
         // Soft shadow then panel.
         let shadow = Rect::new(
             layout.panel.x.saturating_add(2),
@@ -522,6 +534,45 @@ impl Dialog {
         canvas
     }
 
+    fn draw_backtitle(&self, canvas: &mut Canvas) {
+        let Some(backtitle) = &self.backtitle else {
+            return;
+        };
+        if self.screen.w < 8 || self.screen.h < 4 {
+            return;
+        }
+        // Keep it on the first free row above the dialog.
+        let y = 0u16;
+        let clip = Rect::new(2, y, self.screen.w.saturating_sub(4), 1);
+        let mut x = clip.x;
+        canvas.put(
+            x,
+            y,
+            "◆",
+            Style::new(self.theme.accent2, self.theme.screen_bg),
+        );
+        x += 2;
+        for span in &backtitle.spans {
+            let style = Style {
+                fg: span.style.fg.unwrap_or(self.theme.muted),
+                bg: span.style.bg.unwrap_or(self.theme.screen_bg),
+                attrs: span.style.attrs,
+            };
+            for ch in span.text.chars() {
+                let buf = ch.to_string();
+                let w = UnicodeWidthStr::width(buf.as_str()) as u16;
+                if w == 0 {
+                    continue;
+                }
+                if x + w > clip.right() {
+                    return;
+                }
+                canvas.put(x, y, &buf, style);
+                x += w;
+            }
+        }
+    }
+
     fn draw_title(&self, canvas: &mut Canvas, panel: Rect) {
         let clip = Rect::new(
             panel.x.saturating_add(2),
@@ -541,6 +592,7 @@ impl Dialog {
             Kind::Folder => "▸",
             Kind::Date | Kind::Time => "◷",
             Kind::Progress => "◉",
+            Kind::Run => "⚙",
         };
         canvas.put(
             clip.x,
@@ -602,13 +654,17 @@ impl Dialog {
             Kind::YesNo => "←→/Tab 切换 · y/n 快捷 · Enter 确认 · Esc 取消".to_string(),
             Kind::Input => "Enter 确定 · Tab 切换按钮 · Esc 取消".to_string(),
             Kind::Menu => format!(
-                "↑↓ 选择 · Enter 确认 · 滚轮滑动 · Esc 取消 · 共 {} 项",
+                "↑↓ 选择 · Tab 按钮 · Enter 确认 · 滚轮滑动 · Esc 取消 · 共 {} 项",
                 self.cfg.items.len()
             ),
             Kind::File => "输入搜索 · ↑↓ 选择 · Enter 打开/选择 · Tab 按钮 · Esc 取消".to_string(),
             Kind::Folder => "输入搜索 · Enter 进入 · Tab 按钮选择当前目录 · Esc 取消".to_string(),
-            Kind::Date => "←→↑↓ 日期 · PgUp/PgDn 月份 · Enter 确认 · Esc 取消".to_string(),
-            Kind::Time => "←→ 切换 · ↑↓ 调整 · 滚轮 调整 · Enter 确认 · Esc 取消".to_string(),
+            Kind::Date => {
+                "←→↑↓ 日期 · PgUp/PgDn 月份 · Tab 按钮 · Enter 确认 · Esc 取消".to_string()
+            }
+            Kind::Time => {
+                "←→ 切换 · ↑↓ 调整 · 滚轮 调整 · Tab 按钮 · Enter 确认 · Esc 取消".to_string()
+            }
             Kind::Progress => {
                 let secs = match &self.body {
                     Body::Progress(state) => state.started.elapsed().as_secs(),
@@ -616,6 +672,20 @@ impl Dialog {
                 };
                 format!(
                     "↑↓ 滚动 · Enter 关闭 · Esc 关闭 · 已用 {}",
+                    format_elapsed(secs)
+                )
+            }
+            Kind::Run => {
+                let (secs, code) = match &self.body {
+                    Body::Progress(state) => (state.started.elapsed().as_secs(), state.exit_code),
+                    _ => (0, None),
+                };
+                let status = match code {
+                    Some(c) => format!("退出码 {c}"),
+                    None => "运行中".to_string(),
+                };
+                format!(
+                    "↑↓ 滚动 · Enter 关闭 · {status} · 已用 {}",
                     format_elapsed(secs)
                 )
             }
@@ -629,23 +699,27 @@ impl Dialog {
                 .map(|(x, y)| b.rect.contains(x, y))
                 .unwrap_or(false);
             let focused = self.focus == b.index + 1;
-            let bg = if b.primary {
-                if hovered || focused {
+            // The focused button uses the contrast colour (amber), so the
+            // current choice is obvious even when the primary button is teal.
+            let bg = if focused {
+                if hovered {
+                    self.theme.accent2.lighten(0.1)
+                } else {
+                    self.theme.accent2
+                }
+            } else if b.primary {
+                if hovered {
                     self.theme.primary_bg.lighten(0.08)
                 } else {
                     self.theme.primary_bg
                 }
             } else if hovered {
                 self.theme.panel_bg_hover
-            } else if focused {
-                self.theme.panel_bg_alt.lighten(0.08)
             } else {
                 self.theme.button_bg
             };
-            let fg = if b.primary {
+            let fg = if focused || b.primary {
                 self.theme.primary_fg
-            } else if focused {
-                self.theme.accent
             } else {
                 self.theme.button_fg
             };
@@ -666,6 +740,11 @@ impl Dialog {
                 },
                 b.rect,
             );
+            if focused && b.rect.w >= 5 {
+                let arrow_style = Style::new(self.theme.primary_fg, bg);
+                canvas.put(b.rect.x, b.rect.y, "▶", arrow_style);
+                canvas.put(b.rect.right().saturating_sub(1), b.rect.y, "◀", arrow_style);
+            }
             self.hits.push((b.rect, Hit::Button(b.index)));
         }
     }
@@ -1549,11 +1628,18 @@ impl Dialog {
             ellipsize(&state.status, area.w.saturating_sub(2) as usize)
         };
         let elapsed = state.started.elapsed().as_secs();
-        let tail = format!(
-            "{} · {}",
-            human_size(state.bytes as u64),
-            format_elapsed(elapsed)
-        );
+        let tail = match state.exit_code {
+            Some(code) => format!(
+                "{} · {} · 退出码 {code}",
+                human_size(state.bytes as u64),
+                format_elapsed(elapsed)
+            ),
+            None => format!(
+                "{} · {}",
+                human_size(state.bytes as u64),
+                format_elapsed(elapsed)
+            ),
+        };
         let tail_w = UnicodeWidthStr::width(tail.as_str()) as u16;
         let status_max = area.w.saturating_sub(tail_w + 2) as usize;
         canvas.print_clipped(
@@ -1699,7 +1785,7 @@ impl Dialog {
                 self.handle_yesno_key(key);
                 return;
             }
-            Kind::Progress => {
+            Kind::Progress | Kind::Run => {
                 self.handle_progress_key(key);
                 return;
             }
@@ -1741,7 +1827,7 @@ impl Dialog {
 
     fn handle_escape(&mut self) {
         match self.cfg.kind {
-            Kind::MsgBox | Kind::Progress => self.outcome = Some(Outcome::Done),
+            Kind::MsgBox | Kind::Progress | Kind::Run => self.outcome = Some(Outcome::Done),
             Kind::YesNo => self.cancel(),
             Kind::File | Kind::Folder => {
                 if let Body::File(state) = &mut self.body {
@@ -2021,11 +2107,11 @@ impl Dialog {
                 if shift {
                     self.scroll_horizontal(dir * 2);
                 } else {
-                    self.scroll_content(dir * 3);
+                    self.scroll_content(dir);
                 }
             }
-            Body::Menu(state) => state.move_selection(dir * 3),
-            Body::File(state) => state.move_selection(dir * 3),
+            Body::Menu(state) => state.move_selection(dir),
+            Body::File(state) => state.move_selection(dir),
             Body::Date(state) => state.shift_months(dir),
             Body::Time(state) => {
                 if let Some(Hit::TimeField(i) | Hit::TimeUp(i) | Hit::TimeDown(i)) = hit {
@@ -2037,9 +2123,9 @@ impl Dialog {
             Body::Progress(state) => {
                 if dir < 0 {
                     state.auto_scroll = false;
-                    state.scroll = state.scroll.saturating_sub(3);
+                    state.scroll = state.scroll.saturating_sub(1);
                 } else {
-                    state.scroll = state.scroll.saturating_add(3);
+                    state.scroll = state.scroll.saturating_add(1);
                 }
             }
             Body::Input(_) => {}
@@ -2242,7 +2328,7 @@ impl Dialog {
                     self.cancel();
                 }
             }
-            Kind::Progress => self.outcome = Some(Outcome::Done),
+            Kind::Progress | Kind::Run => self.outcome = Some(Outcome::Done),
         }
     }
 
@@ -2285,6 +2371,9 @@ impl Dialog {
                 Ok(StreamMsg::Data(data)) => {
                     state.bytes += data.len();
                     state.pending.extend_from_slice(&data);
+                }
+                Ok(StreamMsg::Exit(code)) => {
+                    state.exit_code = Some(code);
                 }
                 Ok(StreamMsg::Eof) => {
                     state.finished = true;
@@ -2388,7 +2477,7 @@ fn button_labels(cfg: &Config) -> Vec<(String, bool)> {
             }
             v
         }
-        Kind::Progress => vec![(ok.unwrap_or_else(|| "关闭".into()), true)],
+        Kind::Progress | Kind::Run => vec![(ok.unwrap_or_else(|| "关闭".into()), true)],
     }
 }
 

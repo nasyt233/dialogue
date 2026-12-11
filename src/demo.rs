@@ -33,6 +33,7 @@ pub enum DemoId {
     Yesno,
     Input,
     Menu,
+    MenuCompact,
     BgMenu,
     File,
     Folder,
@@ -43,6 +44,7 @@ pub enum DemoId {
     Zip,
     Download,
     Git,
+    Run,
 }
 
 struct Entry {
@@ -81,6 +83,13 @@ const ENTRIES: &[Entry] = &[
         category: "选择",
         desc: "标签 + 描述成对出现，支持颜色标记和鼠标。",
         command: "dialogue menu \"<color=red>名字</color>选择菜单\" 小明 \"选项小明\" 1 \"这是1\" 2 \"这是2\"",
+    },
+    Entry {
+        id: DemoId::MenuCompact,
+        title: "菜单简写 menu",
+        category: "选择",
+        desc: "第二种写法：\"1:这是1 2:这是2\"，标签和描述用冒号分隔。",
+        command: "dialogue menu \"菜单2\" 0 0 0 \"1:这是1 2:这是2\"",
     },
     Entry {
         id: DemoId::BgMenu,
@@ -130,6 +139,13 @@ const ENTRIES: &[Entry] = &[
         category: "管道",
         desc: "显示命令原始输出，再询问是否继续。",
         command: "uname -a | dialogue yesno 系统信息确认",
+    },
+    Entry {
+        id: DemoId::Run,
+        title: "命令执行 run",
+        category: "执行",
+        desc: "运行命令并实时显示 stdout、stderr 与退出码。",
+        command: "dialogue run \"执行命令\" \"uname -a\"",
     },
     Entry {
         id: DemoId::Zip,
@@ -189,8 +205,8 @@ pub fn showcase<W: Write>(renderer: &mut Renderer<W>) -> std::io::Result<DemoCho
             },
             Event::Mouse(mouse) => match mouse.kind {
                 MouseEventKind::Moved => gallery.mouse = Some((mouse.column, mouse.row)),
-                MouseEventKind::ScrollUp => gallery.prev(3),
-                MouseEventKind::ScrollDown => gallery.next(3),
+                MouseEventKind::ScrollUp => gallery.prev(1),
+                MouseEventKind::ScrollDown => gallery.next(1),
                 MouseEventKind::Down(MouseButton::Left) => {
                     gallery.mouse = Some((mouse.column, mouse.row));
                     if let Some((_, idx)) = gallery
@@ -607,7 +623,7 @@ fn draw_card(canvas: &mut Canvas, card: Rect, theme: &Theme, entry: &Entry) {
             );
             card_button(canvas, inner, theme, "确定");
         }
-        DemoId::Menu | DemoId::BgMenu => {
+        DemoId::Menu | DemoId::MenuCompact | DemoId::BgMenu => {
             let menu_bg = if entry.id == DemoId::BgMenu {
                 Color::Rgb(45, 10, 14)
             } else {
@@ -757,6 +773,22 @@ fn draw_card(canvas: &mut Canvas, card: Rect, theme: &Theme, entry: &Entry) {
                 );
             }
         }
+        DemoId::Run => {
+            canvas.print(inner.x, inner.y, "$ uname -a", Style::new(theme.accent, bg));
+            canvas.print(
+                inner.x,
+                inner.y + 2,
+                "Linux ... aarch64 GNU/Linux",
+                Style::new(theme.text, bg),
+            );
+            canvas.print(
+                inner.x,
+                inner.y + 3,
+                "命令执行完成 · 退出码 0",
+                Style::new(theme.success, bg),
+            );
+            card_button(canvas, inner, theme, "关闭");
+        }
         DemoId::Zip | DemoId::Download | DemoId::Git => {
             let (pct, line) = match entry.id {
                 DemoId::Zip => (None, "  inflating: src/app.rs"),
@@ -854,7 +886,16 @@ fn build_demo(id: DemoId) -> (Config, Option<AnsiScreen>, Option<Receiver<Stream
     let home = std::env::var("HOME").unwrap_or_else(|_| "/".to_string());
     match id {
         DemoId::Msgbox => (
-            cfg(&["--title", "title", "--msgbox", "你好", "0", "0"]),
+            cfg(&[
+                "--backtitle",
+                "dialogue · 交互演示",
+                "--title",
+                "title",
+                "--msgbox",
+                "你好",
+                "0",
+                "0",
+            ]),
             None,
             None,
         ),
@@ -875,6 +916,11 @@ fn build_demo(id: DemoId) -> (Config, Option<AnsiScreen>, Option<Receiver<Stream
                 "2",
                 "这是2",
             ]),
+            None,
+            None,
+        ),
+        DemoId::MenuCompact => (
+            cfg(&["menu", "菜单2", "0", "0", "0", "1:这是1 2:这是2"]),
             None,
             None,
         ),
@@ -925,6 +971,16 @@ fn build_demo(id: DemoId) -> (Config, Option<AnsiScreen>, Option<Receiver<Stream
             None,
             Some(progress_stream(DemoId::Git)),
         ),
+        DemoId::Run => {
+            let command =
+                "printf '\\033[36m系统信息\\033[0m\\n'; uname -a; echo; printf '命令执行完成\\n'";
+            let child = crate::exec::spawn(command).ok();
+            (
+                cfg(&["run", "执行命令", command]),
+                None,
+                child.map(|c| c.rx),
+            )
+        }
     }
 }
 

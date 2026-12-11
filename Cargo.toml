@@ -18,4 +18,6 @@ unicode-width = "=0.2.3"
 
 [profile.release]
 strip = true
-lto = "thin"
+lto = "fat"
+codegen-units = 1
+opt-level = "z"

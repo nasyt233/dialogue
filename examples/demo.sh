@@ -17,7 +17,8 @@ pause() {
 }
 
 clear
-"$DIALOGUE" --title "dialogue" --msgbox "你好！这是一个现代、支持鼠标和滚轮的 shell 对话框。\n\n按 Enter 或 Esc 关闭。" 0 0
+"$DIALOGUE" --backtitle "dialogue 全功能演示" --title "dialogue" \
+    --msgbox "你好！这是一个现代、支持鼠标和滚轮的 shell 对话框。\n\n按 Enter 或 Esc 关闭。" 0 0
 pause
 
 "$DIALOGUE" -clear -yesno "确定要继续演示吗？" || true
@@ -33,6 +34,11 @@ choice=$("$DIALOGUE" menu \
     2 "这是 2" \
     3 "这是 3")
 "$DIALOGUE" --title "选择结果" --msgbox "你选择了：$choice" 0 0
+pause
+
+# 菜单简写：标签与描述用冒号分隔
+compact=$("$DIALOGUE" menu "菜单简写" 0 0 0 "1:这是1 2:这是2" || true)
+"$DIALOGUE" msgbox "简写菜单选择了：${compact:-无}" 0 0
 pause
 
 "$DIALOGUE" --bg-color "red" --title "red 主题" \
@@ -53,6 +59,10 @@ pause
 
 clock=$("$DIALOGUE" time '请选择一个时间\:')
 [ -n "$clock" ] && "$DIALOGUE" msgbox "时间：$clock" 0 0
+pause
+
+# 命令执行：实时看到 stdout / stderr / 退出码
+"$DIALOGUE" run "执行命令" "printf 'OS: '; uname -s; printf '\\nCPU: '; uname -m; sleep 0.2; printf '\\n完成!\\n'"
 pause
 
 # 管道输入：保留原始 ANSI 颜色
